@@ -18,6 +18,10 @@ def init_pool(conninfo):
         max_size=5,
         kwargs={"row_factory": dict_row},
         configure=_configure,
+        check=ConnectionPool.check_connection,
+        max_idle=60,
+        max_lifetime=1800,
+        timeout=15,
         open=True,
     )
 
