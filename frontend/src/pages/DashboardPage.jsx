@@ -5,7 +5,7 @@ import { useAuth } from "../auth.jsx";
 import ErrorBox from "../components/ErrorBox";
 import { GRADES, STATUS_OPTIONS, normalizeGrade } from "../constants";
 
-const GRADE_HELP = "Enter a valid CTU grade: 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, or 5.00.";
+const GRADE_HELP = "Enter a valid CTU grade from 1.00 to 3.00 in steps of 0.05, or 5.00.";
 const EMPTY_FORM = { name: "", term: "", units: "3", status: "done", grade: "1.00" };
 const TARGET_PATTERN = /^[1-5](\.\d{1,2})?$/;
 

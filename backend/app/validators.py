@@ -122,9 +122,12 @@ class SubjectIn(BaseModel):
         if value is None:
             return None
         normalized = value.quantize(TWO_PLACES)
-        if str(normalized) not in GRADE_STRINGS:
-            raise ValueError("Grade is not a valid grade.")
-        return normalized
+        if normalized == Decimal("5.00"):
+            return normalized
+        hundredths = normalized * 100
+        if Decimal("1.00") <= normalized <= Decimal("3.00") and hundredths % 5 == 0:
+            return normalized
+        raise ValueError("Grade must be 1.00 to 3.00 in steps of 0.05, or 5.00.")
 
     @model_validator(mode="after")
     def validate_status_and_grade(self):

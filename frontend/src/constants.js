@@ -1,7 +1,6 @@
 export const GRADES = [
-  "1.00", "1.10", "1.20", "1.25", "1.30", "1.40", "1.50", "1.60", "1.70", "1.75",
-  "1.80", "1.90", "2.00", "2.10", "2.20", "2.25", "2.30", "2.40", "2.50", "2.60",
-  "2.70", "2.75", "2.80", "2.90", "3.00", "5.00"
+  ...Array.from({ length: 41 }, (_, index) => (1 + index * 0.05).toFixed(2)),
+  "5.00",
 ];
 
 export const STATUS_OPTIONS = [
@@ -15,6 +14,12 @@ export function normalizeGrade(value) {
   if (!/^\d(\.\d{1,2})?$/.test(text)) {
     return null;
   }
-  const number = Number(text).toFixed(2);
-  return GRADES.includes(number) ? number : null;
+  const hundredths = Math.round(Number(text) * 100);
+  if (hundredths === 500) {
+    return "5.00";
+  }
+  if (hundredths >= 100 && hundredths <= 300 && hundredths % 5 === 0) {
+    return (hundredths / 100).toFixed(2);
+  }
+  return null;
 }
