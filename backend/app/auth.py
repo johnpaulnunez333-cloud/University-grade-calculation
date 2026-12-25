@@ -172,6 +172,8 @@ def reset():
         audit.record_security("recovery_code_invalid", details={"reason": "unknown_account"})
         return _invalid_code()
 
+    outcome = "invalid"
+    reason = "no_active_code"
     with db.connection() as conn:
         code_row = conn.execute(
             """
@@ -183,25 +185,26 @@ def reset():
             """,
             (user["id"],),
         ).fetchone()
-        if code_row is None or code_row["attempts"] >= settings.max_reset_attempts:
-            audit.record_security("recovery_code_invalid", actor_id=user["id"], details={"reason": "no_active_code"})
-            return _invalid_code()
+        if code_row is not None and code_row["attempts"] < settings.max_reset_attempts:
+            expected = security.code_digest(user["id"], body.code)
+            if security.constant_time_equals(expected, code_row["code_hash"]):
+                conn.execute("update reset_codes set used = true where id = %s", (code_row["id"],))
+                conn.execute(
+                    "update users set password_hash = %s, failed_logins = 0, locked_until = null where id = %s",
+                    (security.hash_password(body.new_password), user["id"]),
+                )
+                conn.execute("delete from sessions where user_id = %s", (user["id"],))
+                outcome = "ok"
+            else:
+                conn.execute(
+                    "update reset_codes set attempts = attempts + 1 where id = %s",
+                    (code_row["id"],),
+                )
+                reason = "wrong_code"
 
-        expected = security.code_digest(user["id"], body.code)
-        if not security.constant_time_equals(expected, code_row["code_hash"]):
-            conn.execute(
-                "update reset_codes set attempts = attempts + 1 where id = %s",
-                (code_row["id"],),
-            )
-            audit.record_security("recovery_code_invalid", actor_id=user["id"], details={"reason": "wrong_code"})
-            return _invalid_code()
+    if outcome == "ok":
+        audit.record("password_reset", actor_id=user["id"])
+        return jsonify(message="Your password has been reset. Please log in again."), 200
 
-        conn.execute("update reset_codes set used = true where id = %s", (code_row["id"],))
-        conn.execute(
-            "update users set password_hash = %s, failed_logins = 0, locked_until = null where id = %s",
-            (security.hash_password(body.new_password), user["id"]),
-        )
-        conn.execute("delete from sessions where user_id = %s", (user["id"],))
-
-    audit.record("password_reset", actor_id=user["id"])
-    return jsonify(message="Your password has been reset. Please log in again."), 200
+    audit.record_security("recovery_code_invalid", actor_id=user["id"], details={"reason": reason})
+    return _invalid_code()

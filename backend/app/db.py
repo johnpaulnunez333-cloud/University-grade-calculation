@@ -15,7 +15,7 @@ def init_pool(conninfo):
     _pool = ConnectionPool(
         conninfo=conninfo,
         min_size=1,
-        max_size=5,
+        max_size=10,
         kwargs={"row_factory": dict_row},
         configure=_configure,
         check=ConnectionPool.check_connection,
