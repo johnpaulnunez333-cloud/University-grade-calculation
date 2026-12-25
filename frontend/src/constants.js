@@ -9,3 +9,12 @@ export const STATUS_OPTIONS = [
   { value: "ongoing", label: "Ongoing" },
   { value: "inc", label: "INC" },
 ];
+
+export function normalizeGrade(value) {
+  const text = String(value ?? "").trim().replace(",", ".");
+  if (!/^\d(\.\d{1,2})?$/.test(text)) {
+    return null;
+  }
+  const number = Number(text).toFixed(2);
+  return GRADES.includes(number) ? number : null;
+}

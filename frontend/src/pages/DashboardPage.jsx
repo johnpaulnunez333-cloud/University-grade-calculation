@@ -3,8 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth.jsx";
 import ErrorBox from "../components/ErrorBox";
-import { GRADES, STATUS_OPTIONS } from "../constants";
+import { GRADES, STATUS_OPTIONS, normalizeGrade } from "../constants";
 
+const GRADE_HELP = "Enter a valid CTU grade: 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, or 5.00.";
 const EMPTY_FORM = { name: "", term: "", units: "3", status: "done", grade: "1.00" };
 const TARGET_PATTERN = /^[1-5](\.\d{1,2})?$/;
 
@@ -85,12 +86,18 @@ export default function DashboardPage() {
     setBusy(true);
     setError(null);
     setNotice("");
+    const grade = form.status === "done" ? normalizeGrade(form.grade) : null;
+    if (form.status === "done" && grade === null) {
+      setError(GRADE_HELP);
+      setBusy(false);
+      return;
+    }
     const payload = {
       name: form.name.trim(),
       term: form.term.trim() || null,
       units: Number(form.units),
       status: form.status,
-      grade: form.status === "done" ? form.grade : null,
+      grade,
     };
     try {
       if (editingId) {
@@ -249,17 +256,22 @@ export default function DashboardPage() {
                   </div>
                   <div className="col-md-6">
                     <label htmlFor="grade" className="form-label small fw-semibold">Grade</label>
-                    <select
+                    <input
                       id="grade"
-                      className="form-select"
+                      className="form-control"
+                      list="grade-options"
+                      inputMode="decimal"
+                      placeholder="e.g. 1.75"
+                      autoComplete="off"
                       disabled={form.status !== "done"}
                       value={form.grade}
                       onChange={update("grade")}
-                    >
+                    />
+                    <datalist id="grade-options">
                       {GRADES.map((grade) => (
-                        <option key={grade} value={grade}>{grade}</option>
+                        <option key={grade} value={grade} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                 </div>
                 <div className="d-flex gap-2 mt-3">
